@@ -168,7 +168,7 @@ func TestNetConnCounters(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
-		Type interface{}
+		Type any
 		Conn net.Conn
 	}{
 		{&counterConn{}, &MockConn{buffer: bytes.NewBufferString("test data")}},

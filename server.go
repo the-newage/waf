@@ -189,7 +189,7 @@ func (s *Server[SiteT]) Init(sites map[string]SiteT) (map[string]SiteT, errors.E
 
 	httpsServer := NewHTTPServer(s.Logger, nil)
 	httpsServer.Addr = s.HTTPS.Listen
-	httpsServer.TLSConfig = &tls.Config{ //nolint:exhaustruct
+	httpsServer.TLSConfig = &tls.Config{ //nolint:exhaustruct_v5
 		CipherSuites: []uint16{
 			tls.TLS_AES_128_GCM_SHA256,
 			tls.TLS_AES_256_GCM_SHA384,
@@ -400,12 +400,11 @@ func (s *Server[SiteT]) Init(sites map[string]SiteT) (map[string]SiteT, errors.E
 			Cache:       autocert.DirCache(s.HTTPS.LetsEncryptCache),
 			HostPolicy:  autocert.HostWhitelist(letsEncryptDomainsList...),
 			RenewBefore: 0,
-			Client: &acme.Client{ //nolint:exhaustruct
+			Client: &acme.Client{ //nolint:exhaustruct_v5
 				DirectoryURL: directory,
 				HTTPClient:   client,
 			},
 			Email:                  "",
-			ForceRSA:               false,
 			ExtraExtensions:        nil,
 			ExternalAccountBinding: nil,
 		}
@@ -638,7 +637,7 @@ func NewHTTPServer(logger zerolog.Logger, handler http.Handler) *http.Server {
 	//       See: https://github.com/golang/go/issues/16100
 	//       See: https://github.com/golang/go/issues/21389
 	//       See: https://github.com/golang/go/issues/59602
-	return &http.Server{ //nolint:exhaustruct
+	return &http.Server{ //nolint:exhaustruct_v5
 		Addr:                         "",
 		Handler:                      handler,
 		DisableGeneralOptionsHandler: false,
@@ -782,7 +781,7 @@ func (s *Server[SiteT]) redirectHTTPHandler(w http.ResponseWriter, req *http.Req
 	req.URL.Host = host
 
 	w.Header().Set("Cache-Control", "max-age=31536000")
-	http.Redirect(w, req, req.URL.String(), http.StatusPermanentRedirect)
+	http.Redirect(w, req, req.URL.String(), http.StatusPermanentRedirect) //nolint:gosec
 }
 
 func (s *Server[SiteT]) newRedirectHTTPHandler() http.Handler {

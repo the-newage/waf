@@ -5,21 +5,28 @@ linters:
     - arangolint
     - cyclop
     - depguard
+    - exhaustruct
     - funcorder
     - funlen
     - gocognit
     - gocyclo
     - godox
+    - gomodguard
     - nlreturn
     - unqueryvet
     - varnamelen
     - wsl
     - wsl_v5
   settings:
+    canonicalheader:
+      use-default-exclusions: false
     errcheck:
       check-type-assertions: true
-    exhaustruct:
+    exhaustruct_v5:
       allow-empty: true
+      optional-patterns:
+        - golang\.org/x/crypto/acme/autocert\.Manager#ForceRSA
+        - net/http/httputil\.ReverseProxy#Director
     gocritic:
       disabled-checks:
         - ifElseChain
@@ -55,7 +62,7 @@ linters:
           - revive
         text: "exported: exported var Err"
       - linters:
-          - exhaustruct
+          - exhaustruct_v5
           - gochecknoglobals
           - gochecknoinits
           - goconst

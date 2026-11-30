@@ -41,7 +41,7 @@ func TestKong(t *testing.T) {
 	require.NoError(t, err)
 	ctx, err := k.Parse([]string{})
 	require.NoError(t, err)
-	err = kong.DefaultHelpPrinter(kong.HelpOptions{}, ctx)
+	err = kong.DefaultHelpPrinter(kong.HelpOptions{ValueFormatter: cli.DefaultValueFormatter}, ctx)
 	require.NoError(t, err)
 	assert.Equal(t, `Usage: waf.test [flags]
 

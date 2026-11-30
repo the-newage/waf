@@ -61,10 +61,12 @@ var metadataContextKey = &contextKey{"metadata"} //nolint:gochecknoglobals
 // metricsContextKey provides metrics for each HTTP request.
 var metricsContextKey = &contextKey{"metrics"} //nolint:gochecknoglobals
 
-// We have to use the same disabledLogger that is used in zerolog.Ctx because
-// it is checked in logger.UpdateContext.
-// See: https://github.com/rs/zerolog/issues/643
-var disabledLogger = zerolog.Ctx(context.Background()) //nolint:gochecknoglobals
+// nopLogger backs disabledLogger, which is returned when no logger is available so that callers
+// can use it without checking for nil. UpdateContext on it is a no-op, so fields added to it are
+// discarded.
+var nopLogger = zerolog.Nop() //nolint:gochecknoglobals
+
+var disabledLogger = &nopLogger //nolint:gochecknoglobals
 
 // canonicalLoggerContextKey provides a canonical log line logger for each HTTP request.
 var canonicalLoggerContextKey = &contextKey{"canonical-logger"} //nolint:gochecknoglobals
@@ -127,7 +129,7 @@ func canonicalLoggerWithError(ctx context.Context, err errors.E) {
 	}
 }
 
-func canonicalLoggerWithPanic(ctx context.Context, err interface{}) {
+func canonicalLoggerWithPanic(ctx context.Context, err any) {
 	logger := canonicalLogger(ctx)
 	var e error
 	switch ee := err.(type) {
@@ -348,7 +350,7 @@ func acmeClient(certsPath string) (*http.Client, errors.E) {
 		if err != nil {
 			return nil, err
 		}
-		client.Transport.(*http.Transport).TLSClientConfig = &tls.Config{ //nolint:exhaustruct,gosec,forcetypeassert,errcheck
+		client.Transport.(*http.Transport).TLSClientConfig = &tls.Config{ //nolint:exhaustruct_v5,forcetypeassert,errcheck
 			RootCAs: certpool,
 		}
 	}

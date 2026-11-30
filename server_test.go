@@ -406,7 +406,7 @@ func getACMERootCAs(t *testing.T) *x509.CertPool {
 	acmeClient, errE := acmeClient("testdata/pebble.minica.pem")
 	require.NoError(t, errE, "% -+#.1v", errE)
 
-	resp, err := acmeClient.Get(fmt.Sprintf("https://%s/roots/0", net.JoinHostPort(os.Getenv("PEBBLE_HOST"), "15000"))) //nolint:noctx
+	resp, err := acmeClient.Get(fmt.Sprintf("https://%s/roots/0", net.JoinHostPort(os.Getenv("PEBBLE_HOST"), "15000"))) //nolint:noctx,gosec
 	require.NoError(t, err)
 	t.Cleanup(func() { resp.Body.Close() }) //nolint:errcheck,gosec
 	acmeRootCAsData, err := io.ReadAll(resp.Body)
@@ -482,7 +482,7 @@ func TestServerACME(t *testing.T) { //nolint:paralleltest
 		}
 		return (&net.Dialer{}).DialContext(ctx, network, addr)
 	}
-	transport.TLSClientConfig = &tls.Config{ //nolint:gosec
+	transport.TLSClientConfig = &tls.Config{
 		RootCAs: getACMERootCAs(t),
 	}
 
@@ -516,7 +516,7 @@ func TestHTTPRedirectHandler(t *testing.T) {
 
 		s := &Server[*Site]{domains: []string{"example.com"}}
 		w := httptest.NewRecorder()
-		r := httptest.NewRequest(http.MethodPost, "/path", strings.NewReader("body"))
+		r := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/path", strings.NewReader("body"))
 		r.Host = "unknown.com"
 		s.redirectHTTPHandler(w, r)
 		assert.Equal(t, http.StatusNotFound, w.Code)
@@ -531,7 +531,7 @@ func TestHTTPRedirectHandler(t *testing.T) {
 			HTTPS:   HTTPS{ExternalPort: 443},
 		}
 		w := httptest.NewRecorder()
-		r := httptest.NewRequest(http.MethodGet, "http://example.com/path", nil)
+		r := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "http://example.com/path", nil)
 		r.Host = "example.com"
 		s.redirectHTTPHandler(w, r)
 		res := w.Result()
@@ -549,7 +549,7 @@ func TestHTTPRedirectHandler(t *testing.T) {
 			HTTPS:   HTTPS{Listen: "example.com"},
 		}
 		w := httptest.NewRecorder()
-		r := httptest.NewRequest(http.MethodGet, "/path", nil)
+		r := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/path", nil)
 		r.Host = "example.com"
 		s.redirectHTTPHandler(w, r)
 		assert.Equal(t, http.StatusInternalServerError, w.Code)
@@ -564,7 +564,7 @@ func TestHTTPRedirectHandler(t *testing.T) {
 			HTTPS:   HTTPS{Listen: "example.com:"},
 		}
 		w := httptest.NewRecorder()
-		r := httptest.NewRequest(http.MethodGet, "/path", nil)
+		r := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/path", nil)
 		r.Host = "example.com"
 		s.redirectHTTPHandler(w, r)
 		assert.Equal(t, http.StatusInternalServerError, w.Code)

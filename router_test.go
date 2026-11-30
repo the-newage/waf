@@ -900,7 +900,7 @@ func TestRouterErrorHandlers(t *testing.T) {
 			t.Parallel()
 
 			w := httptest.NewRecorder()
-			r.ServeHTTP(w, httptest.NewRequest(tt.method, tt.path, nil))
+			r.ServeHTTP(w, httptest.NewRequestWithContext(t.Context(), tt.method, tt.path, nil))
 			assert.Equal(t, tt.status, w.Code)
 		})
 	}
@@ -927,7 +927,7 @@ func TestRouterServeHTTP(t *testing.T) {
 			path:                 "/",
 			api:                  false,
 			handler:              func(_ http.ResponseWriter, _ *http.Request, _ Params) {},
-			request:              httptest.NewRequest(http.MethodGet, "/notfound", nil),
+			request:              httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/notfound", nil),
 			expectedStatus:       http.StatusNotFound,
 			expectedResponseBody: "Not Found\n",
 			expectedAllowHeader:  "",
@@ -939,7 +939,7 @@ func TestRouterServeHTTP(t *testing.T) {
 			path:                 "/",
 			api:                  false,
 			handler:              func(_ http.ResponseWriter, _ *http.Request, _ Params) {},
-			request:              httptest.NewRequest(http.MethodGet, "/api", nil),
+			request:              httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api", nil),
 			expectedStatus:       http.StatusNotFound,
 			expectedResponseBody: "Not Found\n",
 			expectedAllowHeader:  "",
@@ -951,7 +951,7 @@ func TestRouterServeHTTP(t *testing.T) {
 			path:                 "/",
 			api:                  false,
 			handler:              func(_ http.ResponseWriter, _ *http.Request, _ Params) {},
-			request:              httptest.NewRequest(http.MethodGet, "/api/", nil),
+			request:              httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/", nil),
 			expectedStatus:       http.StatusNotFound,
 			expectedResponseBody: "Not Found\n",
 			expectedAllowHeader:  "",
@@ -963,7 +963,7 @@ func TestRouterServeHTTP(t *testing.T) {
 			path:                 "/",
 			api:                  true,
 			handler:              func(_ http.ResponseWriter, _ *http.Request, _ Params) {},
-			request:              httptest.NewRequest(http.MethodGet, "/", nil),
+			request:              httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil),
 			expectedStatus:       http.StatusNotFound,
 			expectedResponseBody: "Not Found\n",
 			expectedAllowHeader:  "",
@@ -975,7 +975,7 @@ func TestRouterServeHTTP(t *testing.T) {
 			path:                 "/",
 			api:                  true,
 			handler:              func(_ http.ResponseWriter, _ *http.Request, _ Params) {},
-			request:              httptest.NewRequest(http.MethodGet, "/api/", nil),
+			request:              httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/", nil),
 			expectedStatus:       http.StatusNotFound,
 			expectedResponseBody: "Not Found\n",
 			expectedAllowHeader:  "",
@@ -987,7 +987,7 @@ func TestRouterServeHTTP(t *testing.T) {
 			path:                 "/posts",
 			api:                  true,
 			handler:              func(_ http.ResponseWriter, _ *http.Request, _ Params) {},
-			request:              httptest.NewRequest(http.MethodGet, "/api/posts/abcd", nil),
+			request:              httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/posts/abcd", nil),
 			expectedStatus:       http.StatusNotFound,
 			expectedResponseBody: "Not Found\n",
 			expectedAllowHeader:  "",
@@ -999,7 +999,7 @@ func TestRouterServeHTTP(t *testing.T) {
 			path:                 "/posts",
 			api:                  true,
 			handler:              func(_ http.ResponseWriter, _ *http.Request, _ Params) {},
-			request:              httptest.NewRequest(http.MethodGet, "/api/posts/", nil),
+			request:              httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/posts/", nil),
 			expectedStatus:       http.StatusNotFound,
 			expectedResponseBody: "Not Found\n",
 			expectedAllowHeader:  "",
@@ -1011,7 +1011,7 @@ func TestRouterServeHTTP(t *testing.T) {
 			path:                 "/users/:id/posts",
 			api:                  false,
 			handler:              func(_ http.ResponseWriter, _ *http.Request, _ Params) {},
-			request:              httptest.NewRequest(http.MethodPost, "/users/123/posts", nil),
+			request:              httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/users/123/posts", nil),
 			expectedStatus:       http.StatusMethodNotAllowed,
 			expectedResponseBody: "Method Not Allowed\n",
 			expectedAllowHeader:  "GET",
@@ -1023,7 +1023,7 @@ func TestRouterServeHTTP(t *testing.T) {
 			path:                 "/users/:id/posts",
 			api:                  true,
 			handler:              func(_ http.ResponseWriter, _ *http.Request, _ Params) {},
-			request:              httptest.NewRequest(http.MethodPatch, "/api/users/123/posts", nil),
+			request:              httptest.NewRequestWithContext(t.Context(), http.MethodPatch, "/api/users/123/posts", nil),
 			expectedStatus:       http.StatusMethodNotAllowed,
 			expectedResponseBody: "Method Not Allowed\n",
 			expectedAllowHeader:  "POST",
@@ -1035,7 +1035,7 @@ func TestRouterServeHTTP(t *testing.T) {
 			path:                 "/users/:id/posts",
 			api:                  true,
 			handler:              func(_ http.ResponseWriter, _ *http.Request, _ Params) {},
-			request:              httptest.NewRequest(http.MethodGet, "/users/123/posts", nil),
+			request:              httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/users/123/posts", nil),
 			expectedStatus:       http.StatusNotFound,
 			expectedResponseBody: "Not Found\n",
 			expectedAllowHeader:  "",
@@ -1050,7 +1050,7 @@ func TestRouterServeHTTP(t *testing.T) {
 				w.WriteHeader(http.StatusOK)
 				_, _ = w.Write([]byte("Handler for route"))
 			},
-			request:              httptest.NewRequest(http.MethodGet, "/users/123/posts", nil),
+			request:              httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/users/123/posts", nil),
 			expectedStatus:       http.StatusOK,
 			expectedResponseBody: "Handler for route",
 			expectedAllowHeader:  "",
@@ -1062,7 +1062,7 @@ func TestRouterServeHTTP(t *testing.T) {
 			path:                 "/users/:id/posts",
 			api:                  false,
 			handler:              func(_ http.ResponseWriter, _ *http.Request, _ Params) {},
-			request:              httptest.NewRequest(http.MethodPost, "/users/123/posts", nil),
+			request:              httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/users/123/posts", nil),
 			expectedStatus:       http.StatusMethodNotAllowed,
 			expectedResponseBody: "Method Not Allowed\n",
 			expectedAllowHeader:  "GET",
@@ -1074,7 +1074,7 @@ func TestRouterServeHTTP(t *testing.T) {
 			path:                 "/users/:id/posts",
 			api:                  false,
 			handler:              func(_ http.ResponseWriter, _ *http.Request, _ Params) {},
-			request:              httptest.NewRequest(http.MethodPost, "/api/users/123/posts", nil),
+			request:              httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api/users/123/posts", nil),
 			expectedStatus:       http.StatusNotFound,
 			expectedResponseBody: "Not Found\n",
 			expectedAllowHeader:  "",
@@ -1089,7 +1089,7 @@ func TestRouterServeHTTP(t *testing.T) {
 				w.WriteHeader(http.StatusCreated)
 				_, _ = w.Write([]byte("Handler for route"))
 			},
-			request:              httptest.NewRequest(http.MethodPost, "/api/users/123/posts", nil),
+			request:              httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api/users/123/posts", nil),
 			expectedStatus:       http.StatusCreated,
 			expectedResponseBody: "Handler for route",
 			expectedAllowHeader:  "",
@@ -1103,7 +1103,7 @@ func TestRouterServeHTTP(t *testing.T) {
 			handler: func(_ http.ResponseWriter, _ *http.Request, _ Params) {
 				panic(errors.New("panic error"))
 			},
-			request:              httptest.NewRequest(http.MethodPost, "/api/users/123/posts", nil),
+			request:              httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api/users/123/posts", nil),
 			expectedStatus:       http.StatusInternalServerError,
 			expectedResponseBody: "",
 			expectedAllowHeader:  "",
@@ -1117,7 +1117,7 @@ func TestRouterServeHTTP(t *testing.T) {
 			handler: func(w http.ResponseWriter, _ *http.Request, _ Params) {
 				w.WriteHeader(345)
 			},
-			request:              httptest.NewRequest(http.MethodOptions, "/", nil),
+			request:              httptest.NewRequestWithContext(t.Context(), http.MethodOptions, "/", nil),
 			expectedStatus:       345,
 			expectedResponseBody: "",
 			expectedAllowHeader:  "",
@@ -1129,7 +1129,7 @@ func TestRouterServeHTTP(t *testing.T) {
 			path:                 "/users/:id/posts",
 			api:                  false,
 			handler:              func(_ http.ResponseWriter, _ *http.Request, _ Params) {},
-			request:              httptest.NewRequest(http.MethodPost, "/users/123/posts", nil),
+			request:              httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/users/123/posts", nil),
 			expectedStatus:       http.StatusMethodNotAllowed,
 			expectedResponseBody: "Method Not Allowed\n",
 			expectedAllowHeader:  "OPTIONS",
@@ -1224,7 +1224,7 @@ func TestRouterMatchPriority(t *testing.T) {
 			}
 
 			w := httptest.NewRecorder()
-			r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, tt.request, nil))
+			r.ServeHTTP(w, httptest.NewRequestWithContext(t.Context(), http.MethodGet, tt.request, nil))
 			assert.Equal(t, http.StatusOK, w.Code)
 
 			resolved, errE := r.Get(tt.request, http.MethodGet)

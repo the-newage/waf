@@ -502,7 +502,7 @@ func (m *Metrics) Duration(name string) *DurationMetric {
 		panic(errE)
 	}
 
-	dm := &DurationMetric{name: name} //nolint:exhaustruct
+	dm := &DurationMetric{name: name} //nolint:exhaustruct_v5
 	m.metrics[name] = dm
 	return dm
 }
@@ -528,7 +528,7 @@ func (m *Metrics) Counter(name string) *CounterMetric {
 		panic(errE)
 	}
 
-	cm := &CounterMetric{name: name} //nolint:exhaustruct
+	cm := &CounterMetric{name: name} //nolint:exhaustruct_v5
 	m.metrics[name] = cm
 	return cm
 }
@@ -554,7 +554,7 @@ func (m *Metrics) Durations(name string) *DurationsMetric {
 		panic(errE)
 	}
 
-	dm := &DurationsMetric{name: name} //nolint:exhaustruct
+	dm := &DurationsMetric{name: name} //nolint:exhaustruct_v5
 	m.metrics[name] = dm
 	return dm
 }
@@ -580,7 +580,7 @@ func (m *Metrics) DurationCounter(name string) *DurationCounterMetric {
 		panic(errE)
 	}
 
-	dm := &DurationCounterMetric{name: name} //nolint:exhaustruct
+	dm := &DurationCounterMetric{name: name} //nolint:exhaustruct_v5
 	m.metrics[name] = dm
 	return dm
 }

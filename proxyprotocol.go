@@ -45,7 +45,7 @@ func listen(ctx context.Context, addr, defaultAddr string, sources *trustedSourc
 	}
 
 	// Policy field is deprecated in favor of ConnPolicy.
-	return &proxyproto.Listener{ //nolint:exhaustruct
+	return &proxyproto.Listener{ //nolint:exhaustruct_v5
 		Listener:          listener,
 		ConnPolicy:        sources.ProxyProtocolPolicy,
 		ValidateHeader:    nil,

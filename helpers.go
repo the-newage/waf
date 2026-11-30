@@ -339,7 +339,7 @@ func (s *Service[SiteT]) willProxy(req *http.Request) bool {
 // TemporaryRedirectSameMethod redirects the client to a new URL with the 307 (temporary redirect) HTTP code which makes
 // the client redo the request to a new location with the same method and body.
 func (s *Service[SiteT]) TemporaryRedirectSameMethod(w http.ResponseWriter, req *http.Request, location string) {
-	http.Redirect(w, req, location, http.StatusTemporaryRedirect)
+	http.Redirect(w, req, location, http.StatusTemporaryRedirect) //nolint:gosec
 }
 
 // TemporaryRedirectGetMethod redirects the client to a new URL with the 303 (see other) HTTP code which makes

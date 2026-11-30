@@ -81,7 +81,7 @@ func encodeMetadataDecimal(v float64, b *bytes.Buffer) errors.E {
 	return nil
 }
 
-func encodeMetadataItem(value interface{}, b *bytes.Buffer) errors.E {
+func encodeMetadataItem(value any, b *bytes.Buffer) errors.E {
 	switch v := value.(type) {
 	case int:
 		return encodeMetadataSignedInteger(int64(v), b)
@@ -151,7 +151,7 @@ func encodeMetadataItem(value interface{}, b *bytes.Buffer) errors.E {
 	return nil
 }
 
-func encodeMetadataInnerList(value interface{}, b *bytes.Buffer) errors.E {
+func encodeMetadataInnerList(value any, b *bytes.Buffer) errors.E {
 	b.WriteString(`(`)
 	v := reflect.ValueOf(value)
 	first := true
@@ -176,7 +176,7 @@ func encodeMetadataInnerList(value interface{}, b *bytes.Buffer) errors.E {
 // array, which is rendered as an inner list.
 //
 // See: https://www.ietf.org/archive/id/draft-ietf-httpbis-sfbis-03.html
-func EncodeMetadataList(list []interface{}, b *bytes.Buffer) errors.E {
+func EncodeMetadataList(list []any, b *bytes.Buffer) errors.E {
 	first := true
 	for _, value := range list {
 		if first {
@@ -217,7 +217,7 @@ func EncodeMetadataList(list []interface{}, b *bytes.Buffer) errors.E {
 // EncodeMetadata encodes data as SFV for HTTP.
 //
 // See: https://www.ietf.org/archive/id/draft-ietf-httpbis-sfbis-03.html
-func EncodeMetadata(metadata map[string]interface{}, b *bytes.Buffer) errors.E {
+func EncodeMetadata(metadata map[string]any, b *bytes.Buffer) errors.E {
 	keys := make([]string, 0, len(metadata))
 	for key := range metadata {
 		keys = append(keys, key)

@@ -8,6 +8,7 @@ import (
 	"io"
 	"io/fs"
 	"log"
+	"maps"
 	"mime"
 	"net/http"
 	"net/http/httputil"
@@ -19,7 +20,7 @@ import (
 	"strings"
 	"time"
 
-	mapset "github.com/deckarep/golang-set/v2"
+	mapset "github.com/deckarep/golang-set/v3"
 	"github.com/gabriel-vasile/mimetype"
 	"github.com/hashicorp/go-cleanhttp"
 	"github.com/rs/cors"
@@ -36,14 +37,14 @@ import (
 //
 // See: https://github.com/rs/cors/pull/164
 type CORSOptions struct {
-	AllowedOrigins       []string `exhaustruct:"optional" json:"allowedOrigins,omitempty"`
-	AllowedMethods       []string `exhaustruct:"optional" json:"allowedMethods,omitempty"`
-	AllowedHeaders       []string `exhaustruct:"optional" json:"allowedHeaders,omitempty"`
-	ExposedHeaders       []string `exhaustruct:"optional" json:"exposedHeaders,omitempty"`
-	MaxAge               int      `exhaustruct:"optional" json:"maxAge,omitempty"`
-	AllowCredentials     bool     `exhaustruct:"optional" json:"allowCredentials,omitempty"`
-	AllowPrivateNetwork  bool     `exhaustruct:"optional" json:"allowPrivateNetwork,omitempty"`
-	OptionsSuccessStatus int      `exhaustruct:"optional" json:"optionsSuccessStatus,omitempty"`
+	AllowedOrigins       []string `json:"allowedOrigins,omitempty"`       //exhaustruct:optional
+	AllowedMethods       []string `json:"allowedMethods,omitempty"`       //exhaustruct:optional
+	AllowedHeaders       []string `json:"allowedHeaders,omitempty"`       //exhaustruct:optional
+	ExposedHeaders       []string `json:"exposedHeaders,omitempty"`       //exhaustruct:optional
+	MaxAge               int      `json:"maxAge,omitempty"`               //exhaustruct:optional
+	AllowCredentials     bool     `json:"allowCredentials,omitempty"`     //exhaustruct:optional
+	AllowPrivateNetwork  bool     `json:"allowPrivateNetwork,omitempty"`  //exhaustruct:optional
+	OptionsSuccessStatus int      `json:"optionsSuccessStatus,omitempty"` //exhaustruct:optional
 }
 
 // GetAllowedMethods returns the list of allowed methods.
@@ -78,24 +79,24 @@ func (c *CORSOptions) GetAllowedMethods() []string {
 // RouteOptions describe options for the route.
 type RouteOptions struct {
 	// Handlers for the route. A map between a HTTP method and a handler.
-	Handlers map[string]Handler `exhaustruct:"optional" json:"handlers,omitempty"`
+	Handlers map[string]Handler `json:"handlers,omitempty"` //exhaustruct:optional
 
 	// Enable CORS on handler(s)?
-	CORS *CORSOptions `exhaustruct:"optional" json:"-"`
+	CORS *CORSOptions `json:"-"` //exhaustruct:optional
 }
 
 // Route is route definition which is used by a service to route to handlers
 // with the router. It can also be used by Vue Router to register routes there.
 type Route struct {
 	// Does this route have a non-API handlers.
-	RouteOptions `exhaustruct:"optional"`
+	RouteOptions //exhaustruct:optional
 
 	// Path for the route. It can contain parameters.
 	Path string `json:"path"`
 
 	// Does this route support API handlers.
 	// API paths are automatically prefixed with /api.
-	API RouteOptions `exhaustruct:"optional" json:"api,omitzero"`
+	API RouteOptions `json:"api,omitzero"` //exhaustruct:optional
 }
 
 type staticFile struct {
@@ -225,8 +226,8 @@ type RouterInterface interface { //nolint:interfacebloat
 	SetNotFound(h http.Handler)
 	MethodNotAllowed() func(http.ResponseWriter, *http.Request, Params, []string)
 	SetMethodNotAllowed(h func(http.ResponseWriter, *http.Request, Params, []string))
-	Panic() func(w http.ResponseWriter, req *http.Request, err interface{})
-	SetPanic(h func(w http.ResponseWriter, req *http.Request, err interface{}))
+	Panic() func(w http.ResponseWriter, req *http.Request, err any)
+	SetPanic(h func(w http.ResponseWriter, req *http.Request, err any))
 
 	EncodeQuery() func(qs url.Values) string
 }
@@ -249,7 +250,7 @@ func newCORS(options *CORSOptions) (*cors.Cors, func(http.ResponseWriter, *http.
 		return nil, nil
 	}
 
-	c := cors.New(cors.Options{ //nolint:exhaustruct
+	c := cors.New(cors.Options{ //nolint:exhaustruct_v5
 		AllowedOrigins:       options.AllowedOrigins,
 		AllowedMethods:       options.GetAllowedMethods(),
 		AllowedHeaders:       options.AllowedHeaders,
@@ -326,7 +327,7 @@ type Service[SiteT hasSite] struct {
 	// The first function is called when the request is handled and allows
 	// any cleanup necessary. The second function is called on panic.
 	// If WithContext is not set, Logger is used instead.
-	WithContext func(context.Context) (context.Context, func(), func()) `exhaustruct:"optional"`
+	WithContext func(context.Context) (context.Context, func(), func()) //exhaustruct:optional
 
 	// StaticFiles to be served by the service. All paths are anchored at / when served.
 	// HTML files (those with ".html" extension) are rendered using html/template
@@ -341,34 +342,34 @@ type Service[SiteT hasSite] struct {
 	Sites map[string]SiteT
 
 	// Middleware is a chain of additional middleware to append before the router.
-	Middleware []func(http.Handler) http.Handler `exhaustruct:"optional"`
+	Middleware []func(http.Handler) http.Handler //exhaustruct:optional
 
 	// SiteContextPath is the path at which site context (JSON of site struct)
 	// should be added to static files.
-	SiteContextPath string `exhaustruct:"optional"`
+	SiteContextPath string //exhaustruct:optional
 
 	// RoutesPath is the path at which routes JSON should be added to static files.
-	RoutesPath string `exhaustruct:"optional"`
+	RoutesPath string //exhaustruct:optional
 
 	// MetadataHeaderPrefix is an optional prefix to the Metadata response header.
-	MetadataHeaderPrefix string `exhaustruct:"optional"`
+	MetadataHeaderPrefix string //exhaustruct:optional
 
 	// ProxyStaticTo is a base URL to proxy to during development, if set.
 	// This should generally be set to result of Server.ProxyToInDevelopment method.
 	// If set, StaticFiles are not served by the service so that they can be proxied instead.
-	ProxyStaticTo string `exhaustruct:"optional"`
+	ProxyStaticTo string //exhaustruct:optional
 
 	// IsImmutableFile should return true if the static file is immutable and
 	// should have such caching headers. Static files are those which do not change
 	// during a runtime of the program. Immutable files are those which are never changed.
-	IsImmutableFile func(path string) bool `exhaustruct:"optional"`
+	IsImmutableFile func(path string) bool //exhaustruct:optional
 
 	// SkipServingFile should return true if the static file should not be automatically
 	// registered with the router to be served. It can still be served using ServeStaticFile.
-	SkipServingFile func(path string) bool `exhaustruct:"optional"`
+	SkipServingFile func(path string) bool //exhaustruct:optional
 
-	router       RouterInterface        `exhaustruct:"optional"`
-	reverseProxy *httputil.ReverseProxy `exhaustruct:"optional"`
+	router       RouterInterface        //exhaustruct:optional
+	reverseProxy *httputil.ReverseProxy //exhaustruct:optional
 }
 
 // RouteWith registers static files and handlers with the router based on Routes and service [Handler]
@@ -431,7 +432,7 @@ func (s *Service[SiteT]) RouteWith(router RouterInterface) (http.Handler, errors
 		}
 		if s.router.MethodNotAllowed() == nil {
 			s.router.SetMethodNotAllowed(func(w http.ResponseWriter, req *http.Request, _ Params, allow []string) {
-				*canonicalLoggerMessage(req.Context()) = "MethodNotAllowed" //nolint:goconst
+				*canonicalLoggerMessage(req.Context()) = "MethodNotAllowed"
 				s.MethodNotAllowed(w, req, allow)
 			})
 		} else {
@@ -749,7 +750,6 @@ func (s *Service[SiteT]) makeReverseProxy() errors.E {
 
 			// TODO: Map response cookies, other headers which include origin, and redirect locations.
 		},
-		Director:       nil,
 		Transport:      cleanhttp.DefaultPooledTransport(),
 		FlushInterval:  -1,
 		ErrorLog:       log.New(s.Logger, "", 0),
@@ -828,7 +828,7 @@ func (s *Service[SiteT]) render(path string, data []byte, siteT SiteT) ([]byte, 
 // optional MetadataHeaderPrefix.
 //
 // [RFC 8941]: https://www.rfc-editor.org/rfc/rfc8941
-func (s *Service[SiteT]) AddMetadata(w http.ResponseWriter, req *http.Request, metadata map[string]interface{}) ([]byte, errors.E) {
+func (s *Service[SiteT]) AddMetadata(w http.ResponseWriter, req *http.Request, metadata map[string]any) ([]byte, errors.E) {
 	if len(metadata) == 0 {
 		return nil, nil
 	}
@@ -840,14 +840,12 @@ func (s *Service[SiteT]) AddMetadata(w http.ResponseWriter, req *http.Request, m
 	}
 	w.Header().Add(s.MetadataHeaderPrefix+metadataHeader, b.String())
 
-	logMetadata, ok := req.Context().Value(metadataContextKey).(map[string]interface{})
+	logMetadata, ok := req.Context().Value(metadataContextKey).(map[string]any)
 	// metadataContextKey might not exist if provided logger is disabled.
 	if ok {
-		for key, value := range metadata {
-			// We overwrite any existing key. This is the same behavior RFC 8941 specifies
-			// for duplicate keys in its dictionaries. The last one wins.
-			logMetadata[key] = value
-		}
+		// We overwrite any existing key. This is the same behavior RFC 8941 specifies
+		// for duplicate keys in its dictionaries. The last one wins.
+		maps.Copy(logMetadata, metadata)
 	}
 
 	return b.Bytes(), nil
@@ -866,7 +864,7 @@ func (s *Service[SiteT]) AddMetadata(w http.ResponseWriter, req *http.Request, m
 // case the caller's ETag is used and the caller has to make sure it matches data and metadata.
 //
 // If there is an error, PrepareJSON responds to the request and returns nil.
-func (s *Service[SiteT]) PrepareJSON(w http.ResponseWriter, req *http.Request, data interface{}, metadata map[string]interface{}) []byte {
+func (s *Service[SiteT]) PrepareJSON(w http.ResponseWriter, req *http.Request, data any, metadata map[string]any) []byte {
 	ctx := req.Context()
 	metrics := MustGetMetrics(ctx)
 
@@ -962,7 +960,7 @@ func (s *Service[SiteT]) PrepareJSON(w http.ResponseWriter, req *http.Request, d
 // case the caller's ETag is used and the caller has to make sure it matches data and metadata.
 //
 // It does not otherwise end the request; the caller should ensure no further writes are done to w.
-func (s *Service[SiteT]) WriteJSON(w http.ResponseWriter, req *http.Request, data interface{}, metadata map[string]interface{}) {
+func (s *Service[SiteT]) WriteJSON(w http.ResponseWriter, req *http.Request, data any, metadata map[string]any) {
 	encoded := s.PrepareJSON(w, req, data, metadata)
 	if encoded == nil {
 		return
@@ -1019,7 +1017,7 @@ func mergeCacheControl(existing []string, defaults string) string {
 	// The caller's directives take precedence, so we keep all of them and remember
 	// their names.
 	existingNames := map[string]bool{}
-	var merged []string //nolint:prealloc
+	var merged []string
 	for _, value := range existing {
 		for _, directive := range splitCacheControlDirectives(value) {
 			directive = strings.TrimSpace(directive)
@@ -1189,7 +1187,7 @@ func (s *Service[SiteT]) immutableFile(w http.ResponseWriter, req *http.Request)
 	s.serveStaticFile(w, req, req.URL.Path, true)
 }
 
-func (s *Service[SiteT]) handlePanic(w http.ResponseWriter, req *http.Request, err interface{}) {
+func (s *Service[SiteT]) handlePanic(w http.ResponseWriter, req *http.Request, err any) {
 	canonicalLoggerWithPanic(req.Context(), err)
 	s.InternalServerError(w, req)
 }

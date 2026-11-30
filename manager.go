@@ -3,6 +3,7 @@ package waf
 import (
 	"crypto/tls"
 	"crypto/x509"
+	"slices"
 	"sync"
 	"time"
 
@@ -28,7 +29,7 @@ type certificateManager struct {
 	ticker      *time.Ticker
 	done        chan struct{}
 	// Zero means certificateReloadInterval. For testing only.
-	reloadInterval time.Duration `exhaustruct:"optional"`
+	reloadInterval time.Duration //exhaustruct:optional
 }
 
 func (c *certificateManager) Init() errors.E {
@@ -105,11 +106,8 @@ func (c *certificateManager) ValidForDomain(domain string) errors.E {
 	if leaf.Subject.CommonName != "" && len(leaf.DNSNames) == 0 {
 		found = leaf.Subject.CommonName == domain
 	}
-	for _, san := range leaf.DNSNames {
-		if san == domain {
-			found = true
-			break
-		}
+	if slices.Contains(leaf.DNSNames, domain) {
+		found = true
 	}
 
 	if !found {

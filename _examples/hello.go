@@ -73,7 +73,7 @@ func main() {
 		"defaultListen":       ":8080",
 		"defaultProxyTo":      "http://localhost:5173",
 		"developmentModeHelp": " Proxy unknown requests.",
-	}, func(_ *kong.Context) errors.E {
+	}, func(_ *cli.Context) errors.E {
 		app.Server.Logger = app.Logger
 
 		// Used for testing.
@@ -87,12 +87,10 @@ func main() {
 		// If domains are provided, we create sites based on those domains.
 		for _, domain := range app.Domains {
 			sites[domain] = &Site{
-				Site: waf.Site{
-					Domain:   domain,
-					CertFile: "",
-					KeyFile:  "",
-				},
-				Title: "", // We will set title later for all sites.
+				Domain:   domain,
+				CertFile: "",
+				KeyFile:  "",
+				Title:    "", // We will set title later for all sites.
 			}
 		}
 		// If domains are not provided, sites are automatically constructed based on the certificate.

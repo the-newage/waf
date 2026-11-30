@@ -167,12 +167,12 @@ func (s *testService) PanicGet(_ http.ResponseWriter, _ *http.Request, _ Params)
 }
 
 func (s *testService) JSONGet(w http.ResponseWriter, req *http.Request, _ Params) {
-	s.WriteJSON(w, req, map[string]interface{}{"data": 123}, map[string]interface{}{"foobar": 42})
+	s.WriteJSON(w, req, map[string]any{"data": 123}, map[string]any{"foobar": 42})
 }
 
 func (s *testService) JSONPost(w http.ResponseWriter, req *http.Request, _ Params) {
 	w.WriteHeader(http.StatusAccepted)
-	_, _ = w.Write([]byte(req.Form.Encode()))
+	_, _ = w.Write([]byte(req.Form.Encode())) //nolint:gosec
 }
 
 func (s *testService) LargeGet(w http.ResponseWriter, req *http.Request, _ Params) {
@@ -229,41 +229,39 @@ func newService(t *testing.T, logger zerolog.Logger, https2 bool, proxyStaticTo 
 	canonicalLogger := logger.With().Dict("build", build).Logger()
 
 	service := &testService{
-		Service: Service[*testSite]{
-			Logger:          logger,
-			CanonicalLogger: canonicalLogger,
-			StaticFiles:     testFiles,
-			Routes:          nil,
-			Sites: map[string]*testSite{
-				"example.com": {
-					Site: Site{
-						Domain: "example.com",
-					},
-					Title:          "test",
-					Description:    "test site",
-					Version:        "vTEST",
-					Revision:       "abcde",
-					BuildTimestamp: "2023-11-03T00:51:07Z",
+		Logger:          logger,
+		CanonicalLogger: canonicalLogger,
+		StaticFiles:     testFiles,
+		Routes:          nil,
+		Sites: map[string]*testSite{
+			"example.com": {
+				Site: Site{
+					Domain: "example.com",
 				},
+				Title:          "test",
+				Description:    "test site",
+				Version:        "vTEST",
+				Revision:       "abcde",
+				BuildTimestamp: "2023-11-03T00:51:07Z",
 			},
-			Middleware: []func(http.Handler) http.Handler{
-				func(next http.Handler) http.Handler {
-					return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
-						w.Header().Add("Extra", "1234")
-						next.ServeHTTP(w, req)
-					})
-				},
+		},
+		Middleware: []func(http.Handler) http.Handler{
+			func(next http.Handler) http.Handler {
+				return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+					w.Header().Add("Extra", "1234")
+					next.ServeHTTP(w, req)
+				})
 			},
-			SiteContextPath:      "/index.json",
-			RoutesPath:           "/routes.json",
-			MetadataHeaderPrefix: "Test-",
-			ProxyStaticTo:        proxyStaticTo,
-			IsImmutableFile: func(path string) bool {
-				return strings.HasPrefix(path, "/assets/")
-			},
-			SkipServingFile: func(path string) bool {
-				return path == "/index.html" || path == "/index.json"
-			},
+		},
+		SiteContextPath:      "/index.json",
+		RoutesPath:           "/routes.json",
+		MetadataHeaderPrefix: "Test-",
+		ProxyStaticTo:        proxyStaticTo,
+		IsImmutableFile: func(path string) bool {
+			return strings.HasPrefix(path, "/assets/")
+		},
+		SkipServingFile: func(path string) bool {
+			return path == "/index.html" || path == "/index.json"
 		},
 	}
 
@@ -393,7 +391,7 @@ func newService(t *testing.T, logger zerolog.Logger, https2 bool, proxyStaticTo 
 
 	ts := httptest.NewUnstartedServer(handler)
 	ts.EnableHTTP2 = https2
-	ts.TLS = &tls.Config{ //nolint:gosec
+	ts.TLS = &tls.Config{
 		Certificates: []tls.Certificate{certificate},
 	}
 	ts.Config.ConnContext = NewHTTPServer(zerolog.Nop(), nil).ConnContext
@@ -455,19 +453,19 @@ func headerCleanup(t *testing.T, header http.Header) http.Header {
 func TestServeStaticFileErrors(t *testing.T) {
 	t.Parallel()
 
-	s := &testService{Service: Service[*testSite]{router: new(Router)}}
+	s := &testService{router: new(Router)}
 
 	// "no etag" error: inject a static file with empty Etag.
 	t.Run("no etag", func(t *testing.T) {
 		t.Parallel()
-		site := &testSite{Site: Site{Domain: "example.com"}}
+		site := &testSite{Domain: "example.com"}
 		site.initializeStaticFiles()
 		site.staticFiles[compressionIdentity]["/noetag.txt"] = staticFile{
 			Data:      []byte("content"),
 			Etag:      "",
 			MediaType: "text/plain",
 		}
-		r := httptest.NewRequest(http.MethodGet, "/noetag.txt", nil)
+		r := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/noetag.txt", nil)
 		r = r.WithContext(WithSite(r.Context(), site))
 		w := httptest.NewRecorder()
 		h := setCanonicalLogger(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
@@ -480,14 +478,14 @@ func TestServeStaticFileErrors(t *testing.T) {
 	// "no content type" error: inject a static file with empty MediaType.
 	t.Run("no content type", func(t *testing.T) {
 		t.Parallel()
-		site := &testSite{Site: Site{Domain: "example.com"}}
+		site := &testSite{Domain: "example.com"}
 		site.initializeStaticFiles()
 		site.staticFiles[compressionIdentity]["/nomtype.txt"] = staticFile{
 			Data:      []byte("content"),
 			Etag:      `"abc"`,
 			MediaType: "",
 		}
-		r := httptest.NewRequest(http.MethodGet, "/nomtype.txt", nil)
+		r := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/nomtype.txt", nil)
 		r = r.WithContext(WithSite(r.Context(), site))
 		w := httptest.NewRecorder()
 		h := setCanonicalLogger(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
@@ -501,11 +499,11 @@ func TestServeStaticFileErrors(t *testing.T) {
 func TestServeStaticFileMissing(t *testing.T) {
 	t.Parallel()
 
-	s := &testService{Service: Service[*testSite]{router: new(Router)}}
-	site := &testSite{Site: Site{Domain: "example.com"}}
+	s := &testService{router: new(Router)}
+	site := &testSite{Domain: "example.com"}
 	site.initializeStaticFiles()
 
-	r := httptest.NewRequest(http.MethodGet, "/missing.txt", nil)
+	r := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/missing.txt", nil)
 	r = r.WithContext(WithSite(r.Context(), site))
 	w := httptest.NewRecorder()
 	h := setCanonicalLogger(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
@@ -518,17 +516,17 @@ func TestServeStaticFileMissing(t *testing.T) {
 func TestServeStaticFileImmutable(t *testing.T) {
 	t.Parallel()
 
-	s := &testService{Service: Service[*testSite]{
+	s := &testService{
 		router:          new(Router),
 		IsImmutableFile: func(_ string) bool { return true },
-	}}
-	site := &testSite{Site: Site{Domain: "example.com"}}
+	}
+	site := &testSite{Domain: "example.com"}
 	site.initializeStaticFiles()
 	// Large enough data (>1024 bytes) so compression is attempted.
 	errE := site.addStaticFile("/asset.js", "application/javascript", bytes.Repeat([]byte("x"), 1100))
 	require.NoError(t, errE, "% -+#.1v", errE)
 
-	r := httptest.NewRequest(http.MethodGet, "/asset.js", nil)
+	r := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/asset.js", nil)
 	r = r.WithContext(WithSite(r.Context(), site))
 	w := httptest.NewRecorder()
 	h := setCanonicalLogger(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
@@ -544,15 +542,15 @@ func TestServeStaticFileImmutable(t *testing.T) {
 func TestServeStaticFileMergesCallerCacheControl(t *testing.T) {
 	t.Parallel()
 
-	s := &testService{Service: Service[*testSite]{
+	s := &testService{
 		router: new(Router),
-	}}
-	site := &testSite{Site: Site{Domain: "example.com"}}
+	}
+	site := &testSite{Domain: "example.com"}
 	site.initializeStaticFiles()
 	errE := site.addStaticFile("/data.txt", "text/plain", []byte("some data"))
 	require.NoError(t, errE, "% -+#.1v", errE)
 
-	r := httptest.NewRequest(http.MethodGet, "/data.txt", nil)
+	r := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/data.txt", nil)
 	r = r.WithContext(WithSite(r.Context(), site))
 	w := httptest.NewRecorder()
 	h := setCanonicalLogger(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
@@ -571,16 +569,16 @@ func TestServeStaticFileMergesCallerCacheControl(t *testing.T) {
 func TestServeStaticFileImmutableMergesCallerCacheControl(t *testing.T) {
 	t.Parallel()
 
-	s := &testService{Service: Service[*testSite]{
+	s := &testService{
 		router:          new(Router),
 		IsImmutableFile: func(_ string) bool { return true },
-	}}
-	site := &testSite{Site: Site{Domain: "example.com"}}
+	}
+	site := &testSite{Domain: "example.com"}
 	site.initializeStaticFiles()
 	errE := site.addStaticFile("/asset.js", "application/javascript", bytes.Repeat([]byte("x"), 1100))
 	require.NoError(t, errE, "% -+#.1v", errE)
 
-	r := httptest.NewRequest(http.MethodGet, "/asset.js", nil)
+	r := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/asset.js", nil)
 	r = r.WithContext(WithSite(r.Context(), site))
 	w := httptest.NewRecorder()
 	h := setCanonicalLogger(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
@@ -652,7 +650,7 @@ func TestSplitCacheControlDirectives(t *testing.T) {
 func TestHandlePanic(t *testing.T) {
 	t.Parallel()
 
-	s := &testService{Service: Service[*testSite]{router: new(Router)}}
+	s := &testService{router: new(Router)}
 
 	// Panic with a string value - covers the case string: branch.
 	t.Run("string", func(t *testing.T) {
@@ -661,7 +659,7 @@ func TestHandlePanic(t *testing.T) {
 		h := setCanonicalLogger(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 			s.handlePanic(w, req, "string panic message")
 		}))
-		h.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/", nil))
+		h.ServeHTTP(w, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil))
 		assert.Equal(t, http.StatusInternalServerError, w.Code)
 	})
 
@@ -671,7 +669,7 @@ func TestHandlePanic(t *testing.T) {
 		t.Parallel()
 		logger := zerolog.New(io.Discard)
 		ctx := logger.WithContext(context.Background())
-		req := httptest.NewRequest(http.MethodGet, "/", nil).WithContext(ctx)
+		req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil).WithContext(ctx)
 		w := httptest.NewRecorder()
 		h := setCanonicalLogger(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 			s.handlePanic(w, req, 42)
@@ -702,12 +700,12 @@ func TestGetAllowedMethodsWithHEAD(t *testing.T) {
 func TestAddMetadataNoContext(t *testing.T) {
 	t.Parallel()
 
-	s := &testService{Service: Service[*testSite]{router: new(Router)}}
+	s := &testService{router: new(Router)}
 
 	// Plain request without metadataContextKey - covers the ok=false path.
 	w := httptest.NewRecorder()
-	r := httptest.NewRequest(http.MethodGet, "/", nil)
-	b, errE := s.AddMetadata(w, r, map[string]interface{}{"key": 42})
+	r := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil)
+	b, errE := s.AddMetadata(w, r, map[string]any{"key": 42})
 	require.NoError(t, errE, "% -+#.1v", errE)
 	assert.NotNil(t, b)
 	assert.NotEmpty(t, w.Header().Get("Metadata"))
@@ -720,7 +718,7 @@ func TestRegisterRoutesErrors(t *testing.T) {
 	t.Run("HEAD conflict", func(t *testing.T) {
 		t.Parallel()
 
-		s := &testService{Service: Service[*testSite]{router: &Router{}}}
+		s := &testService{router: &Router{}}
 		errE := s.router.Handle("TestRoute", http.MethodHead, "/test", false, func(_ http.ResponseWriter, _ *http.Request, _ Params) {})
 		require.NoError(t, errE, "% -+#.1v", errE)
 		errE = s.registerRoutes("TestRoute", "/test", false, RouteOptions{
@@ -735,7 +733,7 @@ func TestRegisterRoutesErrors(t *testing.T) {
 	t.Run("OPTIONS conflict", func(t *testing.T) {
 		t.Parallel()
 
-		s := &testService{Service: Service[*testSite]{router: &Router{}}}
+		s := &testService{router: &Router{}}
 		errE := s.router.Handle("TestRoute2", http.MethodOptions, "/test2", false, func(_ http.ResponseWriter, _ *http.Request, _ Params) {})
 		require.NoError(t, errE, "% -+#.1v", errE)
 		errE = s.registerRoutes("TestRoute2", "/test2", false, RouteOptions{
@@ -751,12 +749,12 @@ func TestRegisterRoutesErrors(t *testing.T) {
 func TestAddMetadataEncodeError(t *testing.T) {
 	t.Parallel()
 
-	s := &testService{Service: Service[*testSite]{router: new(Router)}}
+	s := &testService{router: new(Router)}
 
 	w := httptest.NewRecorder()
-	r := httptest.NewRequest(http.MethodGet, "/", nil)
+	r := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil)
 	// Invalid key causes encodeMetadata to fail.
-	_, errE := s.AddMetadata(w, r, map[string]interface{}{"1invalid": 42})
+	_, errE := s.AddMetadata(w, r, map[string]any{"1invalid": 42})
 	assert.EqualError(t, errE, "unsupported dictionary key")
 }
 
@@ -777,7 +775,7 @@ func TestRenderErrors(t *testing.T) {
 func TestWriteJSONMarshalError(t *testing.T) {
 	t.Parallel()
 
-	s := &testService{Service: Service[*testSite]{router: new(Router)}}
+	s := &testService{router: new(Router)}
 
 	w := httptest.NewRecorder()
 	// metricsMiddleware sets up the metrics context that WriteJSON requires.
@@ -787,7 +785,7 @@ func TestWriteJSONMarshalError(t *testing.T) {
 		s.WriteJSON(w, req, make(chan int), nil)
 	}))
 	h = setCanonicalLogger(h)
-	h.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/", nil))
+	h.ServeHTTP(w, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil))
 	res := w.Result()
 	t.Cleanup(func() { res.Body.Close() }) //nolint:errcheck,gosec
 	assert.Equal(t, http.StatusInternalServerError, res.StatusCode)
@@ -796,7 +794,7 @@ func TestWriteJSONMarshalError(t *testing.T) {
 func TestWriteJSONKeepsCallerEtag(t *testing.T) {
 	t.Parallel()
 
-	s := &testService{Service: Service[*testSite]{router: new(Router)}}
+	s := &testService{router: new(Router)}
 
 	etag := func(acceptEncoding, callerEtag string) string {
 		w := httptest.NewRecorder()
@@ -914,10 +912,8 @@ func TestServiceConfigureRoutes(t *testing.T) {
 			t.Parallel()
 
 			s := &testService{
-				Service: Service[*testSite]{
-					router: &Router{},
-					Routes: tt.Routes,
-				},
+				router: &Router{},
+				Routes: tt.Routes,
 			}
 
 			errE := s.configureRoutes()
@@ -985,10 +981,10 @@ func TestService(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte("test\n"))
 		_, _ = w.Write([]byte("post data: "))
-		_, _ = w.Write([]byte(r.PostForm.Encode()))
+		_, _ = w.Write([]byte(r.PostForm.Encode())) //nolint:gosec
 		_, _ = w.Write([]byte("\n"))
 		_, _ = w.Write([]byte("data: "))
-		_, _ = w.Write([]byte(r.Form.Encode()))
+		_, _ = w.Write([]byte(r.Form.Encode())) //nolint:gosec
 		_, _ = w.Write([]byte("\n"))
 	}))
 	t.Cleanup(proxy.Close)
@@ -1292,16 +1288,16 @@ func TestService(t *testing.T) {
 			"",
 			http.StatusOK,
 			compressibleDataGzip,
-			`{"level":"info","build":{"r":"abcde","t":"2023-11-03T00:51:07Z","v":"vTEST"},"method":"GET","path":"/compressible.foobar","client":"127.0.0.1","agent":"Go-http-client/2.0","connection":"","request":"","proto":"2.0","host":"example.com","encoding":"gzip","etag":"gNjs0DVDKzajatdVAcvGk2jBlyyj_v_ier840Jzmwig","code":200,"responseBody":68,"requestBody":0,"metrics":{"t":},"message":"StaticFileGet"}` + "\n",
+			`{"level":"info","build":{"r":"abcde","t":"2023-11-03T00:51:07Z","v":"vTEST"},"method":"GET","path":"/compressible.foobar","client":"127.0.0.1","agent":"Go-http-client/2.0","connection":"","request":"","proto":"2.0","host":"example.com","encoding":"gzip","etag":"42ZAKVH35RrzLmO0Kb_qgCtdsqafsoWj4WGDpYt23l8","code":200,"responseBody":67,"requestBody":0,"metrics":{"t":},"message":"StaticFileGet"}` + "\n",
 			http.Header{
 				"Extra":                     {"1234"},
 				"Accept-Ranges":             {"bytes"},
 				"Cache-Control":             {"no-cache"},
-				"Content-Length":            {"68"},
+				"Content-Length":            {"67"},
 				"Content-Type":              {"application/octet-stream"},
 				"Content-Encoding":          {"gzip"},
 				"Date":                      {""},
-				"Etag":                      {`"gNjs0DVDKzajatdVAcvGk2jBlyyj_v_ier840Jzmwig"`},
+				"Etag":                      {`"42ZAKVH35RrzLmO0Kb_qgCtdsqafsoWj4WGDpYt23l8"`},
 				"Request-Id":                {""},
 				"Vary":                      {"Accept-Encoding"},
 				"Strict-Transport-Security": {"max-age=31536000"},
@@ -2722,7 +2718,7 @@ func TestService(t *testing.T) {
 			},
 			proxy.URL,
 			http.StatusOK,
-			[]byte("test\npost data: \ndata: \n"),
+			[]byte("test\npost data: \ndata: \n"), //nolint:dupword
 			`{"level":"info","build":{"r":"abcde","t":"2023-11-03T00:51:07Z","v":"vTEST"},"method":"GET","path":"/","client":"127.0.0.1","agent":"Go-http-client/2.0","connection":"","request":"","proto":"2.0","host":"example.com","proxied":"","code":200,"responseBody":24,"requestBody":0,"metrics":{"t":},"message":"HomeGet"}` + "\n",
 			http.Header{
 				"Extra":                     {"1234"},
@@ -2746,7 +2742,7 @@ func TestService(t *testing.T) {
 			},
 			proxy.URL,
 			http.StatusOK,
-			[]byte("test\npost data: \ndata: \n"),
+			[]byte("test\npost data: \ndata: \n"), //nolint:dupword
 			`{"level":"info","build":{"r":"abcde","t":"2023-11-03T00:51:07Z","v":"vTEST"},"method":"GET","path":"/data.txt","client":"127.0.0.1","agent":"Go-http-client/2.0","referer":"https://example.com/","connection":"","request":"","proto":"2.0","host":"example.com","proxied":"","code":200,"responseBody":24,"requestBody":0,"metrics":{"t":},"message":"Proxy"}` + "\n",
 			http.Header{
 				"Extra":                     {"1234"},
@@ -2768,7 +2764,7 @@ func TestService(t *testing.T) {
 			},
 			proxy.URL,
 			http.StatusOK,
-			[]byte("test\npost data: \ndata: \n"),
+			[]byte("test\npost data: \ndata: \n"), //nolint:dupword
 			`{"level":"info","build":{"r":"abcde","t":"2023-11-03T00:51:07Z","v":"vTEST"},"method":"GET","path":"/assets/image.png","client":"127.0.0.1","agent":"Go-http-client/2.0","connection":"","request":"","proto":"2.0","host":"example.com","proxied":"","code":200,"responseBody":24,"requestBody":0,"metrics":{"t":},"message":"Proxy"}` + "\n",
 			http.Header{
 				"Extra":                     {"1234"},
@@ -2790,7 +2786,7 @@ func TestService(t *testing.T) {
 			},
 			proxy.URL,
 			http.StatusOK,
-			[]byte("test\npost data: \ndata: \n"),
+			[]byte("test\npost data: \ndata: \n"), //nolint:dupword
 			`{"level":"info","build":{"r":"abcde","t":"2023-11-03T00:51:07Z","v":"vTEST"},"method":"GET","path":"/missing","client":"127.0.0.1","agent":"Go-http-client/2.0","connection":"","request":"","proto":"2.0","host":"example.com","proxied":"","code":200,"responseBody":24,"requestBody":0,"metrics":{"t":},"message":"Proxy"}` + "\n",
 			http.Header{
 				"Extra":                     {"1234"},
@@ -2885,7 +2881,7 @@ func TestService(t *testing.T) {
 			},
 			proxy.URL,
 			http.StatusOK,
-			[]byte("test\npost data: \ndata: \n"),
+			[]byte("test\npost data: \ndata: \n"), //nolint:dupword
 			`{"level":"info","build":{"r":"abcde","t":"2023-11-03T00:51:07Z","v":"vTEST"},"method":"PATCH","path":"/api/json","client":"127.0.0.1","agent":"Go-http-client/2.0","connection":"","request":"","proto":"2.0","host":"example.com","proxied":"","code":200,"responseBody":24,"requestBody":0,"metrics":{"t":},"message":"Proxy"}` + "\n",
 			http.Header{
 				"Extra":                     {"1234"},
@@ -3569,7 +3565,7 @@ func TestRunExamples(t *testing.T) { //nolint:paralleltest
 				}
 				return (&net.Dialer{}).DialContext(ctx, network, addr)
 			}
-			transport.TLSClientConfig = &tls.Config{ //nolint:gosec
+			transport.TLSClientConfig = &tls.Config{
 				RootCAs: getACMERootCAs(t),
 			}
 

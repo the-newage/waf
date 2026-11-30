@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The HTTP server which redirects to HTTPS logs the connection identifier with requests, too.
+- Go 1.27 or newer is required.
 
 ### Fixed
 

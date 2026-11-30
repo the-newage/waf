@@ -406,7 +406,7 @@ func TestServerProxyProtocolInvalid(t *testing.T) {
 	}
 	_, errE = server.Init(nil)
 	assert.EqualError(t, errE, `invalid PROXY protocol source: netip.ParsePrefix("10.0.0.0/33"): prefix length out of range`)
-	assert.Equal(t, map[string]interface{}{"source": "10.0.0.0/33"}, errors.Details(errE))
+	assert.Equal(t, map[string]any{"source": "10.0.0.0/33"}, errors.Details(errE))
 
 	server = &waf.Server[*waf.Site]{
 		Logger: zerolog.Nop(),

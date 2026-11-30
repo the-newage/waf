@@ -118,7 +118,7 @@ func TestAccessHandler(t *testing.T) {
 
 				out := &bytes.Buffer{}
 				w := httptest.NewRecorder()
-				r := httptest.NewRequest(http.MethodGet, "/foo", bytes.NewBufferString("test"))
+				r := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/foo", bytes.NewBufferString("test"))
 				r.ProtoMajor = protocol
 				h := accessHandler(func(r *http.Request, code int, responseBody, requestBody int64, duration time.Duration) {
 					l := hlog.FromRequest(r)
@@ -146,7 +146,7 @@ func TestLogMetadata(t *testing.T) {
 	r := &http.Request{}
 	h := logMetadata("test-")(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Test-Metadata", "foobar=1234")
-		logMetadata := r.Context().Value(metadataContextKey).(map[string]interface{}) //nolint:errcheck,forcetypeassert
+		logMetadata := r.Context().Value(metadataContextKey).(map[string]any) //nolint:errcheck,forcetypeassert
 		logMetadata["foobar"] = 1234
 		w.WriteHeader(http.StatusOK)
 	}))
@@ -170,7 +170,7 @@ func TestLogMetadata(t *testing.T) {
 	r = &http.Request{}
 	h = logMetadata("test-")(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Test-Metadata", "foobar=1234")
-		logMetadata := r.Context().Value(metadataContextKey).(map[string]interface{}) //nolint:errcheck,forcetypeassert
+		logMetadata := r.Context().Value(metadataContextKey).(map[string]any) //nolint:errcheck,forcetypeassert
 		logMetadata["foobar"] = 1234
 		w.WriteHeader(http.StatusNotModified)
 	}))
@@ -356,7 +356,7 @@ func TestParseForm(t *testing.T) {
 			s := Service[*Site]{
 				router: new(Router),
 			}
-			r := httptest.NewRequest(http.MethodPost, "/example?"+tt.queryString, strings.NewReader(tt.postBody))
+			r := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/example?"+tt.queryString, strings.NewReader(tt.postBody))
 			r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 			h := s.parseForm("query", "rawQuery")(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				l := hlog.FromRequest(r)
@@ -397,7 +397,7 @@ func TestParseFormEncodeQuery(t *testing.T) {
 		},
 	}
 	s := Service[*Site]{router: r}
-	req := httptest.NewRequest(http.MethodGet, "/example?key1=value1", nil)
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/example?key1=value1", nil)
 	h := s.parseForm("query", "rawQuery")(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusOK)
 	}))
@@ -419,7 +419,7 @@ func TestParseFormRedirect(t *testing.T) {
 	s := Service[*Site]{
 		router: new(Router),
 	}
-	r := httptest.NewRequest(http.MethodPost, "/example?key2=value2&key1=value1", nil)
+	r := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/example?key2=value2&key1=value1", nil)
 	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	h := s.parseForm("query", "rawQuery")(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusOK)
@@ -448,7 +448,7 @@ func TestParseFormSkipsCanonicalizationForProxiedRequests(t *testing.T) {
 			router:        new(Router),
 			ProxyStaticTo: "http://localhost:5173",
 		}
-		req := httptest.NewRequest(http.MethodGet, "/src/workers/download-zip.worker.ts?worker&inline", nil)
+		req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/src/workers/download-zip.worker.ts?worker&inline", nil)
 
 		var nextReq *http.Request
 		h := s.parseForm("query", "rawQuery")(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -479,7 +479,7 @@ func TestParseFormSkipsCanonicalizationForProxiedRequests(t *testing.T) {
 			router:        r,
 			ProxyStaticTo: "http://localhost:5173",
 		}
-		req := httptest.NewRequest(http.MethodGet, "/example?key2=value2&key1=value1", nil)
+		req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/example?key2=value2&key1=value1", nil)
 
 		h := s.parseForm("query", "rawQuery")(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 			w.WriteHeader(http.StatusOK)
@@ -522,7 +522,7 @@ func TestValidatePath(t *testing.T) {
 			t.Parallel()
 
 			w := httptest.NewRecorder()
-			r := httptest.NewRequest(http.MethodGet, tt.In, nil)
+			r := httptest.NewRequestWithContext(t.Context(), http.MethodGet, tt.In, nil)
 			h.ServeHTTP(w, r)
 			res := w.Result()
 			t.Cleanup(func() {
@@ -534,7 +534,7 @@ func TestValidatePath(t *testing.T) {
 	}
 
 	w := httptest.NewRecorder()
-	r := httptest.NewRequest(http.MethodGet, "/foo%0Abar", nil)
+	r := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/foo%0Abar", nil)
 	h.ServeHTTP(w, r)
 	res := w.Result()
 	t.Cleanup(func() {
@@ -543,7 +543,7 @@ func TestValidatePath(t *testing.T) {
 	assert.Equal(t, http.StatusBadRequest, res.StatusCode)
 
 	w = httptest.NewRecorder()
-	r = httptest.NewRequest(http.MethodGet, "/foo/", nil)
+	r = httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/foo/", nil)
 	h.ServeHTTP(w, r)
 	res = w.Result()
 	t.Cleanup(func() {
@@ -585,7 +585,7 @@ func TestValidateSite(t *testing.T) {
 			t.Parallel()
 
 			w := httptest.NewRecorder()
-			r := httptest.NewRequest(http.MethodGet, "/", nil)
+			r := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil)
 			r.Host = tt.Site
 			h.ServeHTTP(w, r)
 			res := w.Result()
@@ -639,7 +639,7 @@ func TestAddResponseHeader(t *testing.T) {
 			}))
 
 			w := httptest.NewRecorder()
-			r := httptest.NewRequest(http.MethodGet, "/", nil)
+			r := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil)
 			h.ServeHTTP(w, r)
 			res := w.Result()
 			t.Cleanup(func() {
@@ -653,7 +653,7 @@ func TestAddResponseHeader(t *testing.T) {
 			}))
 
 			w = httptest.NewRecorder()
-			r = httptest.NewRequest(http.MethodGet, "/", nil)
+			r = httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil)
 			h.ServeHTTP(w, r)
 			res = w.Result()
 			t.Cleanup(func() {
@@ -700,7 +700,7 @@ func TestRedirectToMainSite(t *testing.T) {
 			t.Parallel()
 
 			w := httptest.NewRecorder()
-			r := httptest.NewRequest(http.MethodGet, tt.Target, nil)
+			r := httptest.NewRequestWithContext(t.Context(), http.MethodGet, tt.Target, nil)
 			r.Host = tt.Host
 			h.ServeHTTP(w, r)
 			res := w.Result()
@@ -797,7 +797,7 @@ func TestNotFoundWithErrorContext(t *testing.T) {
 	t.Parallel()
 
 	s := Service[*Site]{router: new(Router)}
-	r := httptest.NewRequest(http.MethodGet, "/", nil)
+	r := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil)
 
 	w := httptest.NewRecorder()
 	s.NotFoundWithError(w, r, errors.WithStack(context.Canceled))
@@ -812,7 +812,7 @@ func TestBadRequestWithErrorContext(t *testing.T) {
 	t.Parallel()
 
 	s := Service[*Site]{router: new(Router)}
-	r := httptest.NewRequest(http.MethodGet, "/", nil)
+	r := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil)
 
 	w := httptest.NewRecorder()
 	s.BadRequestWithError(w, r, errors.WithStack(context.Canceled))
@@ -828,7 +828,7 @@ func TestTemporaryRedirectGetMethod(t *testing.T) {
 
 	s := Service[*Site]{}
 	w := httptest.NewRecorder()
-	r := httptest.NewRequest(http.MethodPost, "/original", nil)
+	r := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/original", nil)
 	s.TemporaryRedirectGetMethod(w, r, "/new-location")
 	res := w.Result()
 	t.Cleanup(func() { res.Body.Close() }) //nolint:errcheck,gosec
@@ -893,7 +893,7 @@ func TestAddResponseHeaderDefer(t *testing.T) {
 			// Handler does nothing - the defer sets the header.
 			h := tt.Middleware(http.HandlerFunc(func(_ http.ResponseWriter, _ *http.Request) {}))
 			w := httptest.NewRecorder()
-			r := httptest.NewRequest(http.MethodGet, "/", nil)
+			r := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil)
 			h.ServeHTTP(w, r)
 			res := w.Result()
 			t.Cleanup(func() { res.Body.Close() }) //nolint:errcheck,gosec
@@ -927,11 +927,52 @@ func TestAddResponseHeaderWrite(t *testing.T) {
 			}))
 
 			w := httptest.NewRecorder()
-			r := httptest.NewRequest(http.MethodGet, "/", nil)
+			r := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil)
 			h.ServeHTTP(w, r)
 			res := w.Result()
 			t.Cleanup(func() { res.Body.Close() }) //nolint:errcheck,gosec
 			assert.Equal(t, tt.Value, res.Header.Get(tt.Header))
+		})
+	}
+}
+
+func TestAddResponseHeaderWriteString(t *testing.T) {
+	t.Parallel()
+
+	for _, tt := range []struct {
+		Middleware func(http.Handler) http.Handler
+		Header     string
+		Value      string
+	}{{
+		Middleware: addResponseHeader("X-Content-Type-Options", "nosniff"),
+		Header:     "X-Content-Type-Options",
+		Value:      "nosniff",
+	}, {
+		Middleware: addResponseHeader("Strict-Transport-Security", "max-age=31536000"),
+		Header:     "Strict-Transport-Security",
+		Value:      "max-age=31536000",
+	}} {
+		t.Run(tt.Header, func(t *testing.T) {
+			t.Parallel()
+
+			// Handler writes a string without WriteHeader. io.WriteString prefers the response writer's
+			// WriteString over Write, so this triggers the WriteString hook and not the Write one.
+			isStringWriter := false
+			h := tt.Middleware(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				_, isStringWriter = w.(io.StringWriter)
+				_, _ = io.WriteString(w, "hello")
+			}))
+
+			w := httptest.NewRecorder()
+			r := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil)
+			h.ServeHTTP(w, r)
+			res := w.Result()
+			t.Cleanup(func() { res.Body.Close() }) //nolint:errcheck,gosec
+			assert.True(t, isStringWriter, "wrapped response writer does not implement io.StringWriter")
+			assert.Equal(t, tt.Value, res.Header.Get(tt.Header))
+			body, err := io.ReadAll(res.Body)
+			require.NoError(t, err)
+			assert.Equal(t, "hello", string(body))
 		})
 	}
 }
@@ -1011,9 +1052,16 @@ func maskedTextFrame(payload string) []byte {
 		finalTextFrame = 0x81
 		// Frames from a client have the mask bit set in the payload length byte.
 		maskBit = 0x80
+		// The largest payload length which fits into the payload length byte. Longer payloads require an extended payload length, which this function does not support.
+		maxPayloadLength = 125
 	)
+	length := len(payload)
+	if length > maxPayloadLength {
+		panic("payload too long")
+	}
 	key := []byte{0x01, 0x02, 0x03, 0x04}
-	frame := []byte{finalTextFrame, byte(maskBit | len(payload))}
+	frame := make([]byte, 0, 2+len(key)+length)
+	frame = append(frame, finalTextFrame, maskBit|byte(length))
 	frame = append(frame, key...)
 	for i := range len(payload) {
 		frame = append(frame, payload[i]^key[i%len(key)])

@@ -51,7 +51,7 @@ func TestParsePostForm(t *testing.T) {
 
 	queryString := "key1=value1&key2=value2"
 	postBody := "key3=value3&key4=value4"
-	req := httptest.NewRequest(http.MethodPost, "/example?"+queryString, strings.NewReader(postBody))
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/example?"+queryString, strings.NewReader(postBody))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 
 	errE := parsePostForm(req)
@@ -98,7 +98,7 @@ func TestParsePostFormAlreadyParsed(t *testing.T) {
 	t.Parallel()
 
 	// When PostForm is already set, parsePostForm returns nil immediately.
-	req := httptest.NewRequest(http.MethodPost, "/", strings.NewReader("key=val"))
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/", strings.NewReader("key=val"))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.PostForm = url.Values{"existing": {"value"}}
 	errE := parsePostForm(req)
@@ -110,7 +110,7 @@ func TestGetQueryFormAlreadyParsed(t *testing.T) {
 	t.Parallel()
 
 	// Form non-nil AND PostForm empty -> early return with Form as-is.
-	req := httptest.NewRequest(http.MethodGet, "/example?q=1", nil)
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/example?q=1", nil)
 	req.Form = url.Values{"q": {"1"}}
 	// PostForm is nil (len==0) -> satisfies the short-circuit condition.
 
@@ -127,7 +127,7 @@ func TestLogHandlerFuncNameEmpty(t *testing.T) {
 	h := http.HandlerFunc(func(_ http.ResponseWriter, _ *http.Request) { called = true })
 	result := logHTTPHandlerName("", h)
 	w := httptest.NewRecorder()
-	r := httptest.NewRequest(http.MethodGet, "/", nil)
+	r := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil)
 	result.ServeHTTP(w, r)
 	assert.True(t, called)
 }
@@ -158,16 +158,16 @@ func TestPostFormParsedNoContentType(t *testing.T) {
 	t.Parallel()
 
 	// POST with no Content-Type defaults to application/octet-stream, not a form.
-	req := httptest.NewRequest(http.MethodPost, "/", strings.NewReader("body"))
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/", strings.NewReader("body"))
 	assert.False(t, postFormParsed(req))
 
 	// GET request with body is never a form.
-	req2 := httptest.NewRequest(http.MethodGet, "/", strings.NewReader("body"))
+	req2 := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", strings.NewReader("body"))
 	req2.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	assert.False(t, postFormParsed(req2))
 
 	// nil body is never a form.
-	req3 := httptest.NewRequest(http.MethodPost, "/", nil)
+	req3 := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/", nil)
 	req3.Body = nil
 	assert.False(t, postFormParsed(req3))
 }
@@ -239,7 +239,7 @@ func TestGetQueryForm(t *testing.T) {
 
 	queryString := "key1=value1&key2=value2"
 	postBody := "key3=value3&key4=value4"
-	req := httptest.NewRequest(http.MethodPost, "/example?"+queryString, strings.NewReader(postBody))
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/example?"+queryString, strings.NewReader(postBody))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 
 	queryForm, errE := getQueryForm(req)

@@ -62,7 +62,8 @@ func requestIDHandler(fieldKey, headerName string) func(next http.Handler) http.
 						headers.Set(headerName, id.String())
 					}
 				}()
-				w = httpsnoop.Wrap(w, httpsnoop.Hooks{ //nolint:exhaustruct
+				w = httpsnoop.Wrap(w, httpsnoop.Hooks{
+					Header: nil,
 					WriteHeader: func(next httpsnoop.WriteHeaderFunc) httpsnoop.WriteHeaderFunc {
 						return func(code int) {
 							headerWritten = true
@@ -81,6 +82,25 @@ func requestIDHandler(fieldKey, headerName string) func(next http.Handler) http.
 								headers.Set(headerName, id.String())
 							}
 							return next(b)
+						}
+					},
+					Flush:            nil,
+					FlushError:       nil,
+					CloseNotify:      nil,
+					Hijack:           nil,
+					ReadFrom:         nil,
+					SetReadDeadline:  nil,
+					SetWriteDeadline: nil,
+					EnableFullDuplex: nil,
+					Push:             nil,
+					WriteString: func(next httpsnoop.WriteStringFunc) httpsnoop.WriteStringFunc {
+						return func(str string) (int, error) {
+							if !headerWritten {
+								// WriteString commits the response the same way Write does.
+								headerWritten = true
+								headers.Set(headerName, id.String())
+							}
+							return next(str)
 						}
 					},
 				})
@@ -141,7 +161,7 @@ func accessHandler(f func(req *http.Request, code int, responseBody, requestBody
 func logMetadata(metadataHeaderPrefix string) func(next http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
-			metadata := map[string]interface{}{}
+			metadata := map[string]any{}
 			req = req.WithContext(context.WithValue(req.Context(), metadataContextKey, metadata))
 			logMetadata := true
 			defer func() { //nolint:contextcheck
@@ -152,7 +172,8 @@ func logMetadata(metadataHeaderPrefix string) func(next http.Handler) http.Handl
 					})
 				}
 			}()
-			next.ServeHTTP(httpsnoop.Wrap(w, httpsnoop.Hooks{ //nolint:exhaustruct
+			next.ServeHTTP(httpsnoop.Wrap(w, httpsnoop.Hooks{
+				Header: nil,
 				WriteHeader: func(next httpsnoop.WriteHeaderFunc) httpsnoop.WriteHeaderFunc {
 					return func(code int) {
 						if code == http.StatusNotModified {
@@ -162,6 +183,17 @@ func logMetadata(metadataHeaderPrefix string) func(next http.Handler) http.Handl
 						next(code)
 					}
 				},
+				Write:            nil,
+				Flush:            nil,
+				FlushError:       nil,
+				CloseNotify:      nil,
+				Hijack:           nil,
+				ReadFrom:         nil,
+				SetReadDeadline:  nil,
+				SetWriteDeadline: nil,
+				EnableFullDuplex: nil,
+				Push:             nil,
+				WriteString:      nil,
 			}), req)
 		})
 	}
@@ -183,7 +215,13 @@ func websocketHandler() func(next http.Handler) http.Handler {
 					})
 				}
 			}()
-			next.ServeHTTP(httpsnoop.Wrap(w, httpsnoop.Hooks{ //nolint:exhaustruct
+			next.ServeHTTP(httpsnoop.Wrap(w, httpsnoop.Hooks{
+				Header:      nil,
+				WriteHeader: nil,
+				Write:       nil,
+				Flush:       nil,
+				FlushError:  nil,
+				CloseNotify: nil,
 				Hijack: func(next httpsnoop.HijackFunc) httpsnoop.HijackFunc {
 					return func() (net.Conn, *bufio.ReadWriter, error) {
 						conn, bufrw, err := next()
@@ -214,6 +252,12 @@ func websocketHandler() func(next http.Handler) http.Handler {
 						return nc, bufrw, nil
 					}
 				},
+				ReadFrom:         nil,
+				SetReadDeadline:  nil,
+				SetWriteDeadline: nil,
+				EnableFullDuplex: nil,
+				Push:             nil,
+				WriteString:      nil,
 			}), req)
 		})
 	}
@@ -381,7 +425,8 @@ func addResponseHeader(name, value string) func(next http.Handler) http.Handler 
 					w.Header().Set(name, value)
 				}
 			}()
-			next.ServeHTTP(httpsnoop.Wrap(w, httpsnoop.Hooks{ //nolint:exhaustruct
+			next.ServeHTTP(httpsnoop.Wrap(w, httpsnoop.Hooks{
+				Header: nil,
 				WriteHeader: func(next httpsnoop.WriteHeaderFunc) httpsnoop.WriteHeaderFunc {
 					return func(code int) {
 						headerWritten = true
@@ -400,6 +445,25 @@ func addResponseHeader(name, value string) func(next http.Handler) http.Handler 
 							w.Header().Set(name, value)
 						}
 						return next(b)
+					}
+				},
+				Flush:            nil,
+				FlushError:       nil,
+				CloseNotify:      nil,
+				Hijack:           nil,
+				ReadFrom:         nil,
+				SetReadDeadline:  nil,
+				SetWriteDeadline: nil,
+				EnableFullDuplex: nil,
+				Push:             nil,
+				WriteString: func(next httpsnoop.WriteStringFunc) httpsnoop.WriteStringFunc {
+					return func(str string) (int, error) {
+						if !headerWritten {
+							// WriteString commits the response the same way Write does.
+							headerWritten = true
+							w.Header().Set(name, value)
+						}
+						return next(str)
 					}
 				},
 			}), req)
@@ -465,7 +529,8 @@ func metricsMiddleware(next http.Handler) http.Handler {
 				}
 			}
 		}()
-		next.ServeHTTP(httpsnoop.Wrap(w, httpsnoop.Hooks{ //nolint:exhaustruct
+		next.ServeHTTP(httpsnoop.Wrap(w, httpsnoop.Hooks{
+			Header: nil,
 			WriteHeader: func(next httpsnoop.WriteHeaderFunc) httpsnoop.WriteHeaderFunc {
 				return func(code int) {
 					// We add trailers only when status is not 304.
@@ -475,6 +540,17 @@ func metricsMiddleware(next http.Handler) http.Handler {
 					next(code)
 				}
 			},
+			Write:            nil,
+			Flush:            nil,
+			FlushError:       nil,
+			CloseNotify:      nil,
+			Hijack:           nil,
+			ReadFrom:         nil,
+			SetReadDeadline:  nil,
+			SetWriteDeadline: nil,
+			EnableFullDuplex: nil,
+			Push:             nil,
+			WriteString:      nil,
 		}), req)
 	})
 }

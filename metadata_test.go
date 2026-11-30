@@ -212,7 +212,7 @@ func TestEncodeMetadataItem(t *testing.T) {
 
 	tests := []struct {
 		name     string
-		value    interface{}
+		value    any
 		expected string
 		err      string
 	}{
@@ -338,25 +338,25 @@ func TestEncodeMetadataInnerList(t *testing.T) {
 
 	tests := []struct {
 		name     string
-		value    interface{}
+		value    any
 		expected string
 		err      string
 	}{
 		{
 			name:     "ValidList",
-			value:    []interface{}{42, "test", 3.14, true},
+			value:    []any{42, "test", 3.14, true},
 			expected: `(42 "test" 3.14 ?1)`,
 			err:      "",
 		},
 		{
 			name:     "EmptyList",
-			value:    []interface{}{},
+			value:    []any{},
 			expected: `()`,
 			err:      "",
 		},
 		{
 			name:  "ListWithUnsupportedItem",
-			value: []interface{}{struct{}{}},
+			value: []any{struct{}{}},
 			err:   "unsupported data type",
 		},
 	}
@@ -381,49 +381,49 @@ func TestEncodeMetadataList(t *testing.T) {
 
 	tests := []struct {
 		name     string
-		list     []interface{}
+		list     []any
 		expected string
 		err      string
 	}{
 		{
 			name:     "Empty",
-			list:     []interface{}{},
+			list:     []any{},
 			expected: "",
 			err:      "",
 		},
 		{
 			name:     "Strings",
-			list:     []interface{}{"admin", "editor"},
+			list:     []any{"admin", "editor"},
 			expected: `"admin", "editor"`,
 			err:      "",
 		},
 		{
 			name:     "MixedBareItems",
-			list:     []interface{}{42, "test", true, false, 3.5},
+			list:     []any{42, "test", true, false, 3.5},
 			expected: `42, "test", ?1, ?0, 3.5`,
 			err:      "",
 		},
 		{
 			name:     "ByteSequenceAsItem",
-			list:     []interface{}{[]byte{'c', 'd'}},
+			list:     []any{[]byte{'c', 'd'}},
 			expected: `:Y2Q=:`,
 			err:      "",
 		},
 		{
 			name:     "InnerList",
-			list:     []interface{}{[]int{1, 2, 3}, "tail"},
+			list:     []any{[]int{1, 2, 3}, "tail"},
 			expected: `(1 2 3), "tail"`,
 			err:      "",
 		},
 		{
 			name:     "SingleItem",
-			list:     []interface{}{"only"},
+			list:     []any{"only"},
 			expected: `"only"`,
 			err:      "",
 		},
 		{
 			name:     "UnsupportedType",
-			list:     []interface{}{struct{}{}},
+			list:     []any{struct{}{}},
 			expected: "",
 			err:      "unsupported data type",
 		},
@@ -449,31 +449,31 @@ func TestEncodeMetadata(t *testing.T) {
 
 	tests := []struct {
 		name     string
-		metadata map[string]interface{}
+		metadata map[string]any
 		expected string
 		err      string
 	}{
 		{
 			name:     "ValidMetadata",
-			metadata: map[string]interface{}{"key1": 42, "key2": "test", "key3": true, "key4": []byte{'c', 'd'}, "key5": []int{1, 2, 3}},
+			metadata: map[string]any{"key1": 42, "key2": "test", "key3": true, "key4": []byte{'c', 'd'}, "key5": []int{1, 2, 3}},
 			expected: `key1=42, key2="test", key3, key4=:Y2Q=:, key5=(1 2 3)`,
 			err:      "",
 		},
 		{
 			name:     "EmptyMetadata",
-			metadata: map[string]interface{}{},
+			metadata: map[string]any{},
 			expected: "",
 			err:      "",
 		},
 		{
 			name:     "UnsupportedType",
-			metadata: map[string]interface{}{"key1": struct{}{}},
+			metadata: map[string]any{"key1": struct{}{}},
 			expected: "",
 			err:      "unsupported data type",
 		},
 		{
 			name:     "InvalidKey",
-			metadata: map[string]interface{}{"1invalid": 42},
+			metadata: map[string]any{"1invalid": 42},
 			expected: "",
 			err:      "unsupported dictionary key",
 		},

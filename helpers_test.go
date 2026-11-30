@@ -29,7 +29,7 @@ func TestHasConnectionUpgrade(t *testing.T) {
 		t.Run(tt.connection, func(t *testing.T) {
 			t.Parallel()
 
-			req := httptest.NewRequest(http.MethodGet, "/", nil)
+			req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil)
 			if tt.connection != "" {
 				req.Header.Set("Connection", tt.connection)
 			}
