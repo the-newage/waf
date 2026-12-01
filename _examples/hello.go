@@ -34,20 +34,6 @@ type App struct {
 	Domains []string `help:"Domain name(s) to use. If not provided, they are determined from domain names found in TLS certificates." name:"domain" placeholder:"STRING" short:"d" yaml:"domains"`
 }
 
-func (a *App) Validate() error {
-	// We have to call Validate on kong-embedded structs ourselves.
-	// See: https://github.com/alecthomas/kong/issues/90
-	err := a.Server.HTTPS.Validate()
-	if err != nil {
-		return err //nolint:wrapcheck
-	}
-	err = a.Server.HTTP.Validate()
-	if err != nil {
-		return err //nolint:wrapcheck
-	}
-	return nil
-}
-
 // Site extends basic Site with a title.
 type Site struct {
 	waf.Site

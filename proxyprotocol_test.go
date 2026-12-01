@@ -342,16 +342,6 @@ type proxyProtocolConfig struct {
 	waf.Server[*waf.Site]
 }
 
-func (c *proxyProtocolConfig) Validate() error {
-	// We have to call Validate on kong-embedded structs ourselves.
-	// See: https://github.com/alecthomas/kong/issues/90
-	err := c.HTTPS.Validate()
-	if err != nil {
-		return err
-	}
-	return c.HTTP.Validate()
-}
-
 func TestProxyProtocolKong(t *testing.T) {
 	t.Parallel()
 
