@@ -16,10 +16,10 @@ require (
 	github.com/rs/cors v1.11.2-0.20261008204034-5d834403882d
 	github.com/rs/zerolog v1.35.1
 	github.com/stretchr/testify v1.12.1
-	gitlab.com/tozd/go/cli v0.8.0
+	gitlab.com/tozd/go/cli v0.8.1
 	gitlab.com/tozd/go/errors v0.12.0
 	gitlab.com/tozd/go/x v0.0.0-20261130220629-c5455e421e50
-	gitlab.com/tozd/go/zerolog v0.11.4
+	gitlab.com/tozd/go/zerolog v0.12.0
 	gitlab.com/tozd/identifier v0.9.0
 	golang.org/x/crypto v0.59.0
 	golang.org/x/net v0.63.0
