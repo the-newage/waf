@@ -8,7 +8,7 @@ require (
 	github.com/coder/websocket v1.8.14
 	github.com/deckarep/golang-set/v3 v3.0.0
 	github.com/felixge/httpsnoop v1.1.0
-	github.com/gabriel-vasile/mimetype v1.4.15
+	github.com/gabriel-vasile/mimetype v1.4.16
 	github.com/golang/gddo v0.0.0-20210115222349-20d68f94ee1f
 	github.com/hashicorp/go-cleanhttp v0.5.3-0.20260825063055-2901fbf3e0ec
 	github.com/justinas/alice v1.2.0
