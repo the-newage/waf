@@ -3561,7 +3561,9 @@ func TestRunExamples(t *testing.T) { //nolint:paralleltest
 			transport.ForceAttemptHTTP2 = true
 			transport.DialContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
 				if addr == "site.test:443" {
-					addr = "localhost:5001"
+					// We use the IPv4 loopback address and not localhost, because localhost resolves to ::1 first where IPv6 is
+					// available, while expected log lines below contain 127.0.0.1 as the client address.
+					addr = "127.0.0.1:5001"
 				}
 				return (&net.Dialer{}).DialContext(ctx, network, addr)
 			}
